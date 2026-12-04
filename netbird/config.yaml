@@ -1,6 +1,6 @@
 ---
 name: "NetBird (BornData fork)"
-version: 0.79.0
+version: 0.84.1.1
 slug: netbird
 description: Connect your devices into a single secure private WireGuard®-based mesh network.
 url: https://github.com/ressel87/addon-netbird
@@ -23,17 +23,17 @@ map:
   - homeassistant_config:rw
   - addon_config:rw
 options:
-  admin_url: ""
   management_url: ""
   setup_key: ""
+  preshared_key: ""
   hostname: ""
   rosenpass: false
   rosenpass_permissive: false
   env_vars: []
 schema:
-  admin_url: str?
   management_url: str?
   setup_key: str?
+  preshared_key: password?
   hostname: str?
   rosenpass: bool
   rosenpass_permissive: bool

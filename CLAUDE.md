@@ -43,8 +43,9 @@ There is no local build command. The CI system uses `home-assistant/builder` act
 ## Configuration Options
 
 User-configurable options (defined in config.yaml schema):
-- `admin_url` / `management_url`: Custom NetBird server URLs
+- `management_url`: Custom NetBird management server URL
 - `setup_key`: Registration key (optional if using login URL from logs)
+- `preshared_key`: WireGuard pre-shared key (44-char base64; empty clears a saved key)
 - `hostname`: Custom peer hostname
 - `rosenpass` / `rosenpass_permissive`: Post-quantum encryption settings
 - `env_vars`: Additional `NB_*` environment variables

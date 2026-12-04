@@ -5,8 +5,11 @@
 # Runs NetBird Client
 # ==============================================================================
 declare -a options
+declare -a log_options
 declare name
 declare value
+declare effective_psk
+declare psk_override
 
 
 # Get the options configured in HASS GUI
@@ -15,9 +18,9 @@ readonly CONFIG_PATH=/config/config.json
 
 [ -f "${CONFIG_OLD_PATH}" ] && mv "${CONFIG_OLD_PATH}" "${CONFIG_PATH}"
 
-admin_url="$(bashio::config 'admin_url')"
 management_url="$(bashio::config 'management_url')"
 setup_key="$(bashio::config 'setup_key')"
+preshared_key="$(bashio::config 'preshared_key')"
 hostname="$(bashio::config 'hostname')"
 rosenpass="$(bashio::config 'rosenpass')"
 rosenpass_permissive="$(bashio::config 'rosenpass_permissive')"
@@ -44,13 +47,6 @@ options+=(--foreground-mode)
 options+=(--config "${CONFIG_PATH}")
 options+=(--log-file console)
 
-if [ "${admin_url}" = "" ]; then
-    bashio::log.info "Using Default Admin URL"
-else
-    bashio::log.info "Using ${admin_url} as Admin URL"
-    options+=(--admin-url "${admin_url}")
-fi
-
 if [ "${management_url}" = "" ]; then
     bashio::log.info "Using Default Management URL"
 else
@@ -66,24 +62,24 @@ else
     options+=(--setup-key "${setup_key}")
 fi
 
+if [ "${preshared_key}" = "" ]; then
+    bashio::log.info "No Preshared Key Set"
+    options+=(--preshared-key "")
+else
+    # A WireGuard key is 32 bytes in base64: 43 characters and one '='.
+    if [[ ! "${preshared_key}" =~ ^[A-Za-z0-9+/]{43}=$ ]]; then
+        bashio::exit.nok "preshared_key must be a 44-character base64 WireGuard key (for example from 'wg genpsk')"
+    fi
+    bashio::log.info "Preshared Key configured (hidden for security)"
+    options+=(--preshared-key "${preshared_key}")
+fi
+
 if [ "${hostname}" = "" ]; then
     bashio::log.info "No Hostname Set"
     bashio::log.info "This client will use the default (<docker container id>-netbird-client) as hostname in peers."
 else
     bashio::log.info "Using ${hostname} as hostname"
     options+=(--hostname "${hostname}")
-fi
-
-if ! ${rosenpass}; then
-    bashio::log.info "Rosenpass disabled"
-    options+=(--enable-rosenpass=false)
-else
-    bashio::log.info "Rosenpass enabled"
-    options+=(--enable-rosenpass)
-    if ${rosenpass_permissive}; then
-        bashio::log.info "Rosenpass permissive mode enabled"
-        options+=(--rosenpass-permissive)
-    fi
 fi
 
 if [ "${log_level}" = "" ] || [ "${log_level}" = "null" ]; then
@@ -105,9 +101,69 @@ for var in $(bashio::config 'env_vars|keys'); do
         continue
     fi
 
-    bashio::log.info "Setting ${name} to ${value}"
+    case "${name}" in
+        *KEY*|*TOKEN*|*SECRET*|*PASSWORD*)
+            bashio::log.info "Setting ${name} (value hidden)"
+            ;;
+        *)
+            bashio::log.info "Setting ${name} to ${value}"
+            ;;
+    esac
     export "${name}=${value}"
 done
+
+if ! ${rosenpass}; then
+    bashio::log.info "Rosenpass disabled"
+    # --enable-rosenpass is deprecated since NetBird v0.84.0 and prints a
+    # deprecation warning whenever it is passed, even as =false. Omitting it
+    # keeps the value persisted in the config file, so pass =false only when an
+    # earlier start left Rosenpass enabled there.
+    # NetBird takes NB_CONFIG, then WT_CONFIG, in place of --config whenever the
+    # variable is set, even to "" (which selects its default profile file). An
+    # empty override leaves the file unknown, so keep the flag then.
+    if [ -n "${NB_CONFIG+x}" ]; then
+        rosenpass_config="${NB_CONFIG}"
+    elif [ -n "${WT_CONFIG+x}" ]; then
+        rosenpass_config="${WT_CONFIG}"
+    else
+        rosenpass_config="${CONFIG_PATH}"
+    fi
+    # NetBird decodes the file with Go's encoding/json: keys match with
+    # Unicode case folding (for this name only "ſ" folds beyond ASCII), the
+    # last match wins even for repeated identical keys, and null is skipped.
+    # --stream keeps repeated keys that a plain jq parse would collapse.
+    if [ -z "${rosenpass_config}" ] || { [ -f "${rosenpass_config}" ] && [ "$(jq -n -r --stream '[inputs | select(length == 2 and (.[0] | length) == 1) | select((.[0][0] | gsub("ſ"; "s") | ascii_downcase) == "rosenpassenabled") | .[1] | select(. != null)] | last == true' "${rosenpass_config}" 2>/dev/null)" = "true" ]; }; then
+        options+=(--enable-rosenpass=false)
+    fi
+else
+    bashio::log.info "Rosenpass enabled"
+    options+=(--enable-rosenpass)
+    if ${rosenpass_permissive}; then
+        bashio::log.info "Rosenpass permissive mode enabled"
+        options+=(--rosenpass-permissive)
+    fi
+fi
+
+# An empty pre-shared key clears the one NetBird saved earlier; say so.
+# NetBird lets NB_PRESHARED_KEY (then WT_PRESHARED_KEY) override the flag, so
+# check the value it will really use.
+psk_override=""
+if [ -n "${NB_PRESHARED_KEY+x}" ]; then
+    effective_psk="${NB_PRESHARED_KEY}"
+    psk_override="NB_PRESHARED_KEY"
+elif [ -n "${WT_PRESHARED_KEY+x}" ]; then
+    effective_psk="${WT_PRESHARED_KEY}"
+    psk_override="WT_PRESHARED_KEY"
+else
+    effective_psk="${preshared_key}"
+fi
+if [ "${effective_psk}" = "" ] && [ -f "${CONFIG_PATH}" ] && [ -n "$(jq -r '.PreSharedKey // empty' "${CONFIG_PATH}" 2>/dev/null)" ]; then
+    if [ "${psk_override}" = "" ]; then
+        bashio::log.warning "Clearing the pre-shared key saved in ${CONFIG_PATH}. Set the preshared_key option to keep using one."
+    else
+        bashio::log.warning "Clearing the pre-shared key saved in ${CONFIG_PATH}: ${psk_override} in env_vars is empty and overrides the preshared_key option. Set a key in it, or remove it, to keep using one."
+    fi
+fi
 
 # Workaround for DNS resolution with systemd-resolved
 # NetBird checks for systemd-resolved by looking for a specific comment in /etc/resolv.conf
@@ -117,5 +173,20 @@ echo '# systemd-resolved' > /etc/resolv.conf
 echo "$CONTENT" >> /etc/resolv.conf
 
 bashio::log.info "Starting NetBird Client..."
-bashio::log.info "netbird up " "${options[@]}"
+
+# Log a redacted command line to avoid leaking secret key material.
+# Match the secret values themselves, so no other option value can shift the
+# mask off them.
+log_options=()
+for opt in "${options[@]}"; do
+    if [ "${opt}" = "" ]; then
+        log_options+=("\"\"")
+    elif [ "${opt}" = "${setup_key}" ] || [ "${opt}" = "${preshared_key}" ]; then
+        log_options+=("<redacted>")
+    else
+        log_options+=("${opt}")
+    fi
+done
+
+bashio::log.info "netbird up " "${log_options[@]}"
 netbird up "${options[@]}"
