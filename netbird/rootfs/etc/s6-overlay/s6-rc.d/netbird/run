@@ -99,6 +99,15 @@ for var in $(bashio::config 'env_vars|keys'); do
         continue
     fi
 
+    # NetBird applies NB_/WT_ variables after the command line, so these would
+    # override the --enable-rosenpass=false the Rosenpass guard below passes.
+    case "${name}" in
+        NB_ENABLE_ROSENPASS|WT_ENABLE_ROSENPASS|NB_ROSENPASS_PERMISSIVE|WT_ROSENPASS_PERMISSIVE)
+            bashio::log.warning "Ignoring ${name}: Rosenpass is no longer supported by this add-on"
+            continue
+            ;;
+    esac
+
     case "${name}" in
         *KEY*|*TOKEN*|*SECRET*|*PASSWORD*)
             bashio::log.info "Setting ${name} (value hidden)"

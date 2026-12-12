@@ -56,8 +56,8 @@ The CI runs `frenck/action-addon-linter` on all add-on directories. YAML linting
 
 ## Version Updates
 
-NetBird version is pinned in two places that must stay in sync:
-1. `netbird/config.yaml` - `version` field
-2. `netbird/Dockerfile` - `FROM netbirdio/netbird:<version>` tag
+NetBird version is pinned in two places whose upstream version must stay in sync:
+1. `netbird/Dockerfile` - `FROM netbirdio/netbird:<version>` tag, the upstream version (e.g. `0.85.1`)
+2. `netbird/config.yaml` - `version` field: `v<version>`, or `v<version>.<n>` for an add-on-only revision (e.g. `v0.85.1.1`), which also gets a `netbird/CHANGELOG.md` entry. Use a 4th part, not `-<n>`: AwesomeVersion reads `v0.85.1-1` as a pre-release that sorts below `v0.85.1`, so Home Assistant would not offer the update.
 
 Renovate bot handles automated version updates via `.github/renovate.json`.

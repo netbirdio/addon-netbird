@@ -3,7 +3,7 @@
 ## [v0.85.1.1] - 2026-12-12
 
 ### Removed
-- Removed the `rosenpass` and `rosenpass_permissive` options. NetBird deprecated Rosenpass in v0.84.0 and replaced it with ML-KEM; to use ML-KEM, add `NB_ENABLE_PQ_MLKEM` = `true` under `env_vars`. If Rosenpass was on, the add-on turns it off at the next start and logs a warning. Peers that still require Rosenpass (non-permissive) can then no longer connect to this one. Home Assistant logs a warning about the leftover saved option values; they have no effect.
+- Removed the `rosenpass` and `rosenpass_permissive` options. NetBird deprecated Rosenpass in v0.84.0 and replaced it with ML-KEM; to use ML-KEM, add `NB_ENABLE_PQ_MLKEM` = `true` under `env_vars`. If Rosenpass was on, the add-on turns it off at the next start and logs a warning; Rosenpass variables in `env_vars` (`NB_ENABLE_ROSENPASS`, `NB_ROSENPASS_PERMISSIVE` and their `WT_` forms) are ignored with a warning. Peers that still require Rosenpass (non-permissive) can then no longer connect to this one. Home Assistant logs a warning about the leftover saved option values; they have no effect.
 
 ## [v0.85.1] - 2026-12-11
 
