@@ -22,8 +22,6 @@ management_url="$(bashio::config 'management_url')"
 setup_key="$(bashio::config 'setup_key')"
 preshared_key="$(bashio::config 'preshared_key')"
 hostname="$(bashio::config 'hostname')"
-rosenpass="$(bashio::config 'rosenpass')"
-rosenpass_permissive="$(bashio::config 'rosenpass_permissive')"
 log_level="$(bashio::config 'log_level')"
 
 # Self-heal a stale NetBird Cloud management URL (see issue #401).
@@ -101,6 +99,15 @@ for var in $(bashio::config 'env_vars|keys'); do
         continue
     fi
 
+    # NetBird applies NB_/WT_ variables after the command line, so these would
+    # override the --enable-rosenpass=false the Rosenpass guard below passes.
+    case "${name}" in
+        NB_ENABLE_ROSENPASS|WT_ENABLE_ROSENPASS|NB_ROSENPASS_PERMISSIVE|WT_ROSENPASS_PERMISSIVE)
+            bashio::log.warning "Ignoring ${name}: Rosenpass is no longer supported by this add-on"
+            continue
+            ;;
+    esac
+
     case "${name}" in
         *KEY*|*TOKEN*|*SECRET*|*PASSWORD*)
             bashio::log.info "Setting ${name} (value hidden)"
@@ -112,36 +119,29 @@ for var in $(bashio::config 'env_vars|keys'); do
     export "${name}=${value}"
 done
 
-if ! ${rosenpass}; then
-    bashio::log.info "Rosenpass disabled"
-    # --enable-rosenpass is deprecated since NetBird v0.84.0 and prints a
-    # deprecation warning whenever it is passed, even as =false. Omitting it
-    # keeps the value persisted in the config file, so pass =false only when an
-    # earlier start left Rosenpass enabled there.
-    # NetBird takes NB_CONFIG, then WT_CONFIG, in place of --config whenever the
-    # variable is set, even to "" (which selects its default profile file). An
-    # empty override leaves the file unknown, so keep the flag then.
-    if [ -n "${NB_CONFIG+x}" ]; then
-        rosenpass_config="${NB_CONFIG}"
-    elif [ -n "${WT_CONFIG+x}" ]; then
-        rosenpass_config="${WT_CONFIG}"
-    else
-        rosenpass_config="${CONFIG_PATH}"
-    fi
-    # NetBird decodes the file with Go's encoding/json: keys match with
-    # Unicode case folding (for this name only "ſ" folds beyond ASCII), the
-    # last match wins even for repeated identical keys, and null is skipped.
-    # --stream keeps repeated keys that a plain jq parse would collapse.
-    if [ -z "${rosenpass_config}" ] || { [ -f "${rosenpass_config}" ] && [ "$(jq -n -r --stream '[inputs | select(length == 2 and (.[0] | length) == 1) | select((.[0][0] | gsub("ſ"; "s") | ascii_downcase) == "rosenpassenabled") | .[1] | select(. != null)] | last == true' "${rosenpass_config}" 2>/dev/null)" = "true" ]; }; then
-        options+=(--enable-rosenpass=false)
-    fi
+# The add-on no longer offers Rosenpass (deprecated since NetBird v0.84.0;
+# ML-KEM replaces it). NetBird persists RosenpassEnabled in its config file and
+# `up` keeps the persisted value unless the flag is passed, so a peer that had
+# Rosenpass on would keep it with no option left to turn it off. Pass
+# --enable-rosenpass=false, but only when the file still has it on: the flag
+# prints a deprecation warning whenever it is passed, even as =false.
+# NetBird takes NB_CONFIG, then WT_CONFIG, in place of --config whenever the
+# variable is set, even to "" (which selects its default profile file). An
+# empty override leaves the file unknown, so keep the flag then.
+if [ -n "${NB_CONFIG+x}" ]; then
+    rosenpass_config="${NB_CONFIG}"
+elif [ -n "${WT_CONFIG+x}" ]; then
+    rosenpass_config="${WT_CONFIG}"
 else
-    bashio::log.info "Rosenpass enabled"
-    options+=(--enable-rosenpass)
-    if ${rosenpass_permissive}; then
-        bashio::log.info "Rosenpass permissive mode enabled"
-        options+=(--rosenpass-permissive)
-    fi
+    rosenpass_config="${CONFIG_PATH}"
+fi
+# NetBird decodes the file with Go's encoding/json: keys match with
+# Unicode case folding (for this name only "ſ" folds beyond ASCII), the
+# last match wins even for repeated identical keys, and null is skipped.
+# --stream keeps repeated keys that a plain jq parse would collapse.
+if [ -z "${rosenpass_config}" ] || { [ -f "${rosenpass_config}" ] && [ "$(jq -n -r --stream '[inputs | select(length == 2 and (.[0] | length) == 1) | select((.[0][0] | gsub("ſ"; "s") | ascii_downcase) == "rosenpassenabled") | .[1] | select(. != null)] | last == true' "${rosenpass_config}" 2>/dev/null)" = "true" ]; }; then
+    bashio::log.warning "Rosenpass is no longer supported by this add-on; turning it off"
+    options+=(--enable-rosenpass=false)
 fi
 
 # An empty pre-shared key clears the one NetBird saved earlier; say so.
