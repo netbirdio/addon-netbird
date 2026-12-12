@@ -95,6 +95,7 @@
         "netbirdio/netbird"
       ],
       "sourceUrl": "https://github.com/netbirdio/netbird",
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:\\.(?<build>\\d+))?$",
       "addLabels": [
         "netbird-update"
       ]
