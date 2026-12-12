@@ -43,7 +43,7 @@
       "matchStrings": [
         "netbirdio/netbird:[\"']?(?<currentValue>.+?)[\"']?\\s+"
       ],
-      "datasourceTemplate": "github-releases",
+      "datasourceTemplate": "docker",
       "depNameTemplate": "netbirdio/netbird"
     },
     {
@@ -52,9 +52,9 @@
         "/config.yaml$"
       ],
       "matchStrings": [
-        "version:\\s+[\"']?(?<currentValue>.+?)[\"']?\\s+"
+        "version:\\s+[\"']?v(?<currentValue>.+?)[\"']?\\s+"
       ],
-      "datasourceTemplate": "github-releases",
+      "datasourceTemplate": "docker",
       "depNameTemplate": "netbirdio/netbird"
     }
   ],
@@ -66,8 +66,8 @@
       "automerge": true
     },
     {
-      "matchDatasources": [
-        "docker"
+      "matchManagers": [
+        "dockerfile"
       ],
       "matchPackageNames": [
         "netbirdio/netbird"
@@ -89,11 +89,12 @@
       "description": "NetBird: group updates, add label for changelog automation, automerge minor/patch only",
       "groupName": "NetBird",
       "matchDatasources": [
-        "github-releases"
+        "docker"
       ],
       "matchDepNames": [
         "netbirdio/netbird"
       ],
+      "sourceUrl": "https://github.com/netbirdio/netbird",
       "addLabels": [
         "netbird-update"
       ]
@@ -101,7 +102,7 @@
     {
       "description": "NetBird: automerge minor/patch (major updates require manual review)",
       "matchDatasources": [
-        "github-releases"
+        "docker"
       ],
       "matchDepNames": [
         "netbirdio/netbird"
