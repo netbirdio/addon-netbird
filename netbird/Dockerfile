@@ -7,7 +7,7 @@ FROM ${BUILD_FROM}
 
 RUN apk add --no-cache \
     iptables=1.8.13-r0 \
-    nftables=1.1.6-r1 \
+    nftables=1.1.7-r1 \
     && ln -sf /sbin/xtables-nft-multi /sbin/ip6tables \
     && ln -sf /sbin/xtables-nft-multi /sbin/iptables
 
