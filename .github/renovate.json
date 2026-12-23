@@ -1,7 +1,9 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "rebaseWhen": "behind-base-branch",
-  "dependencyDashboard": true,
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "labels": [
     "dependencies",
     "no-stale"
@@ -11,9 +13,9 @@
   "customManagers": [
     {
       "customType": "regex",
-      "fileMatch": [
-        "/Dockerfile$",
-        "/build.yaml$"
+      "managerFilePatterns": [
+        "//Dockerfile$/",
+        "//build.yaml$/"
       ],
       "matchStringsStrategy": "any",
       "matchStrings": [
@@ -24,8 +26,8 @@
     },
     {
       "customType": "regex",
-      "fileMatch": [
-        "/Dockerfile$"
+      "managerFilePatterns": [
+        "//Dockerfile$/"
       ],
       "matchStringsStrategy": "any",
       "matchStrings": [
@@ -37,8 +39,8 @@
     },
     {
       "customType": "regex",
-      "fileMatch": [
-        "/Dockerfile$"
+      "managerFilePatterns": [
+        "//Dockerfile$/"
       ],
       "matchStrings": [
         "netbirdio/netbird:[\"']?(?<currentValue>.+?)[\"']?\\s+"
@@ -48,8 +50,8 @@
     },
     {
       "customType": "regex",
-      "fileMatch": [
-        "/config.yaml$"
+      "managerFilePatterns": [
+        "//config.yaml$/"
       ],
       "matchStrings": [
         "version:\\s+[\"']?(?<currentValue>.+?)[\"']?\\s+"
