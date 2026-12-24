@@ -1,6 +1,6 @@
 ARG BUILD_FROM=ghcr.io/hassio-addons/base:22.0.0
 
-FROM netbirdio/netbird:0.85.2 as netbird-container
+FROM netbirdio/netbird:0.86.0 as netbird-container
 
 # hadolint ignore=DL3006
 FROM ${BUILD_FROM}
