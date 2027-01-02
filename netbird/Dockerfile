@@ -1,4 +1,4 @@
-ARG BUILD_FROM=ghcr.io/hassio-addons/base:22.0.1
+ARG BUILD_FROM=ghcr.io/hassio-addons/base:22.1.0
 
 FROM netbirdio/netbird:0.86.1 as netbird-container
 
